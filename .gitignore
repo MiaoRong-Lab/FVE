@@ -1,0 +1,28 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+.pytest_cache/
+.ruff_cache/
+
+# Virtual environments
+.venv/
+venv/
+env/
+ENV/
+
+# Local outputs
+outputs/
+*.log
+
+# Editor and OS metadata
+.idea/
+.vscode/
+.DS_Store
+._*
+
+# Raw archives and manuscript PDFs should stay outside the code release.
+*.zip
+*.rar
+*.7z
+*.pdf

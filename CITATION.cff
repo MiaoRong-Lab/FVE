@@ -1,0 +1,33 @@
+cff-version: 1.2.0
+message: "If you use this code or data, please cite the associated article."
+title: "FVE: Federated VAE Evolutionary Algorithm for Dynamic Streaming Constrained Multiobjective Optimization"
+authors:
+  - family-names: Zhang
+    given-names: Chi
+  - family-names: Rong
+    given-names: Miao
+  - family-names: Yang
+    given-names: Shengxiang
+  - family-names: Pan
+    given-names: Quanke
+  - family-names: Peng
+    given-names: Chen
+doi: 10.1109/TII.2025.3648713
+date-released: 2026-01-01
+preferred-citation:
+  type: article
+  title: "Dynamic Multi-objective Optimization for Integrated Coal Mine Energy Systems With Streaming Constraints"
+  authors:
+    - family-names: Zhang
+      given-names: Chi
+    - family-names: Rong
+      given-names: Miao
+    - family-names: Yang
+      given-names: Shengxiang
+    - family-names: Pan
+      given-names: Quanke
+    - family-names: Peng
+      given-names: Chen
+  journal: "IEEE Transactions on Industrial Informatics"
+  year: 2026
+  doi: 10.1109/TII.2025.3648713
