@@ -29,5 +29,9 @@ preferred-citation:
     - family-names: Peng
       given-names: Chen
   journal: "IEEE Transactions on Industrial Informatics"
+  volume: 22
+  issue: 4
+  start: 3319
+  end: 3329
   year: 2026
   doi: 10.1109/TII.2025.3648713

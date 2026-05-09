@@ -2,7 +2,7 @@
 
 This repository contains the public code and data release for:
 
-> Chi Zhang, Miao Rong, Shengxiang Yang, Quanke Pan, and Chen Peng, "Dynamic Multi-objective Optimization for Integrated Coal Mine Energy Systems With Streaming Constraints," IEEE Transactions on Industrial Informatics, 2026. DOI: 10.1109/TII.2025.3648713.
+> Chi Zhang, Miao Rong, Shengxiang Yang, Quanke Pan, and Chen Peng, "Dynamic Multi-objective Optimization for Integrated Coal Mine Energy Systems With Streaming Constraints," IEEE Transactions on Industrial Informatics, 22(4):3319-3329, 2026. DOI: 10.1109/TII.2025.3648713.
 
 The paper proposes **FVE**, a federated learning variational autoencoder evolutionary algorithm for dynamic streaming constrained multiobjective optimization problems. In FVE, active constraints are modeled as federated clients, local VAEs learn constraint-specific feasible subspaces, FedAvg fuses the local models, and the generated population is refined by a dynamic evolutionary optimizer.
 
@@ -95,6 +95,9 @@ python Metric.py --algorithm PWDCMO --problem DCP8
   title   = {Dynamic Multi-objective Optimization for Integrated Coal Mine Energy Systems With Streaming Constraints},
   author  = {Zhang, Chi and Rong, Miao and Yang, Shengxiang and Pan, Quanke and Peng, Chen},
   journal = {IEEE Transactions on Industrial Informatics},
+  volume  = {22},
+  number  = {4},
+  pages   = {3319--3329},
   year    = {2026},
   doi     = {10.1109/TII.2025.3648713}
 }
