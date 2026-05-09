@@ -10,7 +10,7 @@ import random
 import scipy.io
 import tensorflow as tf
 from tensorflow.keras import layers
-from utils.sampling import consdata_deal, Generate_Data  # 鍒嗘牱鏈?
+from utils.sampling import consdata_deal, Generate_Data  # 分样本
 from utils.sample import DCP3_population, DCP2_population, DCP6_population, DCMOP1_population, DCMOP2_population, \
     DCMOP8_population, generateDATA_DCP2, generateDATA_DCP3, generateDATA_DCP6, generateDATA_DCMOP1, \
     generateDATA_DCMOP2, generateDATA_DCMOP8, generateDATA_DCP8, generateDATA_DCMOP7
@@ -34,32 +34,32 @@ from utils.crossover import Crossover
 from utils.mutate import Mutate
 
 if __name__ == '__main__':
-    # ============ 鍙傛暟璁剧疆 ============
+    # ============ 参数设置 ============
     InputLength = 10
-    M = 3  # 鎬荤洰鏍囨暟锛堟敞锛氬悗缁姌琛疯В閫夋嫨涓彧缁樺埗鍓?M-1 涓洰鏍囷級
+    M = 3  # 总目标数（注：后续折衷解选择中只绘制前 M-1 个目标）
     V = 10
-    popu_size = 200  # 绉嶇兢瑙勬ā锛堝悓鏃朵篃鏄瓙闂鏁伴噺锛?
+    popu_size = 200  # 种群规模（同时也是子问题数量）
     sample_number = 200
-    gen = 1  # 杩涘寲浠ｆ暟
-    pCrossover = 0.8  # 浜ゅ弶鐜?
-    nCrossover = 2 * round(pCrossover * popu_size / 2)  # 瀛愪唬涓暟锛堝師浠ｇ爜涓敤浜庣敓鎴愮缇ゆ椂鐨勬暟閲忥紝DMOEA/D涓娇鐢ㄩ偦鍩熸洿鏂帮紝涓嶉噰鐢ㄦ暣浣撳苟闆嗘洿鏂帮級
-    pMutation = 0.05  # 鍙樺紓鐜?
-    nMutation = round(pMutation * popu_size)  # 鍙樺紓涓暟
-    mu = 0.02  # 绐佸彉姒傜巼
+    gen = 1  # 进化代数
+    pCrossover = 0.8  # 交叉率
+    nCrossover = 2 * round(pCrossover * popu_size / 2)  # 子代个数（原代码中用于生成种群时的数量，DMOEA/D中使用邻域更新，不采用整体并集更新）
+    pMutation = 0.05  # 变异率
+    nMutation = round(pMutation * popu_size)  # 变异个数
+    mu = 0.02  # 突变概率
 
-    # ============ 鍐崇瓥鍙橀噺鑼冨洿 ============
-    """###guoyinan鍐崇瓥鍙橀噺鑼冨洿###"""
-    # DCP3鍐崇瓥鍙橀噺鍙栧€糩0,1]^n
-    # min_val = np.zeros(V)  # 鍐崇瓥鍙橀噺鏈€灏忓€?
-    # max_val = np.ones(V)  # 鍐崇瓥鍙橀噺鏈€澶у€?
-    # DCP2,DCP6,DCP8鍐崇瓥鍙橀噺鍙栧€?
-    min_val = [0] + [-1] * (V - 1)  # 绗竴涓彉閲忕殑鏈€灏忓€间负0锛屽叾浠栧彉閲忕殑鏈€灏忓€间负-1
-    max_val = [1] + [1] * (V - 1)  # 绗竴涓彉閲忕殑鏈€澶у€间负1锛屽叾浠栧彉閲忕殑鏈€澶у€间负1
-    """###chenqingda鍐崇瓥鍙橀噺鑼冨洿###"""
-    # min_val = [0] + [0] * (V - 1)  # 绗竴涓彉閲忕殑鏈€灏忓€间负0锛屽叾浠栧彉閲忕殑鏈€灏忓€间负0
-    # max_val = [1] + [2] * (V - 1)  # 绗竴涓彉閲忕殑鏈€澶у€间负1锛屽叾浠栧彉閲忕殑鏈€澶у€间负2
+    # ============ 决策变量范围 ============
+    """###guoyinan决策变量范围###"""
+    # DCP3决策变量取值[0,1]^n
+    # min_val = np.zeros(V)  # 决策变量最小值
+    # max_val = np.ones(V)  # 决策变量最大值
+    # DCP2,DCP6,DCP8决策变量取值
+    min_val = [0] + [-1] * (V - 1)  # 第一个变量的最小值为0，其他变量的最小值为-1
+    max_val = [1] + [1] * (V - 1)  # 第一个变量的最大值为1，其他变量的最大值为1
+    """###chenqingda决策变量范围###"""
+    # min_val = [0] + [0] * (V - 1)  # 第一个变量的最小值为0，其他变量的最小值为0
+    # max_val = [1] + [2] * (V - 1)  # 第一个变量的最大值为1，其他变量的最大值为2
 
-    # ============ 鏂囦欢淇濆瓨璺緞 ============
+    # ============ 文件保存路径 ============
     checkpoint_dir1 = 'outputs/DMOEA/initialization_pop'
     checkpoint_dir2 = 'outputs/DMOEA/front_solu'
     checkpoint_dir3 = 'outputs/DMOEA/compromise_solu'
@@ -67,10 +67,10 @@ if __name__ == '__main__':
     for _path in (checkpoint_dir1, checkpoint_dir2, checkpoint_dir3, save_path):
         os.makedirs(_path, exist_ok=True)
 
-    # ============ 澶栧眰寰幆锛氳皟搴﹀懆鏈?============
-    for t in [0, 0.05, 0.1, 0.15, 0.2, 0.25, 0.3, 0.35, 0.4, 0.45]:  # 璋冨害鍛ㄦ湡
+    # ============ 外层循环：调度周期 ============
+    for t in [0, 0.05, 0.1, 0.15, 0.2, 0.25, 0.3, 0.35, 0.4, 0.45]:  # 调度周期
     #for t in [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]:
-        # 鐢熸垚鏁版嵁
+        # 生成数据
         #DCP2_pop_c1, DCP2_pop_c2 = generateDATA_DCP2(sample_number, V, min_val, max_val, t)
         #DCP3_pop_c1, DCP3_pop_c2, DCP3_pop_c3 = generateDATA_DCP3(sample_number, V, min_val, max_val, t)
         #DCP6_pop_c1, DCP6_pop_c2, DCP6_pop_c3 = generateDATA_DCP6(popu_size, V, min_val, max_val, t)
@@ -80,17 +80,17 @@ if __name__ == '__main__':
         #DCMOP7_pop_c1, DCMOP7_pop_c2, DCMOP7_pop_c3 = generateDATA_DCMOP7(sample_number, V, min_val, max_val, t)
         #DCMOP8_pop_c1, DCMOP8_pop_c2, DCMOP8_pop_c3 = generateDATA_DCMOP8(sample_number, V, min_val, max_val, t)
 
-        # ====== 绾︽潫娴佸姩璁剧疆 ======
+        # ====== 约束流动设置 ======
         for epoch in range(1):
             #if t in [0, 1, 2, 6, 7, 8, 9, 16, 17, 18, 19, 20]:
             #if t in [0, 0.05, 0.45]:
             if t in [0, 0.05, 0.2, 0.45]:
-                # 鍔犺浇绾︽潫1 c1
+                # 加载约束1 c1
                 test_data = DCP8_pop_c1
             #elif t in [3, 4, 5, 12]:
             #elif t in [0.1, 0.15, 0.35, 0.4]:
             elif t in [0.1, 0.15, 0.25, 0.3, 0.35, 0.4]:
-                # 鍔犺浇绾︽潫1 c1鍜岀害鏉? c2
+                # 加载约束1 c1和约束2 c2
                 array_data_c1 = np.array(DCP8_pop_c1)
                 array_data_c2 = np.array(DCP8_pop_c2)
                 half_length = len(array_data_c1) // 2
@@ -102,7 +102,7 @@ if __name__ == '__main__':
                 np.random.shuffle(test_data)
             elif t in [10, 11, 13, 14, 15]:
             #elif t in [0.2, 0.25, 0.3]:
-                # 鍔犺浇绾︽潫1銆佺害鏉?銆佺害鏉?
+                # 加载约束1、约束2、约束3
                 array_data_c1 = np.array(DCP6_pop_c1)
                 array_data_c2 = np.array(DCP6_pop_c2)
                 array_data_c3 = np.array(DCP6_pop_c3)
@@ -116,7 +116,7 @@ if __name__ == '__main__':
                 test_data = np.concatenate((selected_c1, selected_c2, selected_c3))
                 np.random.shuffle(test_data)
 
-        # ====== 鏍锋湰绾︽潫璁＄畻锛岀敓鎴愬垵濮嬬缇?======
+        # ====== 样本约束计算，生成初始种群 ======
         #if t in [0, 1, 2, 6, 7, 8, 9, 16, 17, 18, 19, 20]:
         #if t in [0, 0.05, 0.45]:
         if t in [0, 0.05, 0.2, 0.45]:
@@ -128,17 +128,17 @@ if __name__ == '__main__':
         elif t in [10, 11, 13, 14, 15]:
         #elif t in [0.2, 0.25, 0.3]:
             sample_cons = constraint_DCP6_c1c2c3(test_data, V, min_val, max_val, sample_number, t)
-        # 鎸夌害鏉熻繚鍙嶅€煎崌搴忔帓鍒?
+        # 按约束违反值升序排列
         sorted_sample_cons = sample_cons[sample_cons[:, -1].argsort()]
 
-        # 閫夋嫨鍓峱opu_size涓釜浣撲綔涓哄垵濮嬬缇わ紙鍐崇瓥鍙橀噺閮ㄥ垎锛?
+        # 选择前popu_size个个体作为初始种群（决策变量部分）
         ini_fea_num = np.count_nonzero(sorted_sample_cons[:, -1] == 0)
         if ini_fea_num >= popu_size:
             pop_dec = sorted_sample_cons[:popu_size, :V]
         else:
             pop_dec = sorted_sample_cons[:popu_size, :V]
 
-        # ====== 鏍规嵁涓嶅悓璋冨害鍛ㄦ湡閫夋嫨鐩爣鍑芥暟 ======
+        # ====== 根据不同调度周期选择目标函数 ======
         #if t in [0, 1, 2, 6, 7, 8, 9, 16, 17, 18, 19, 20]:
         #if t in [0, 0.05, 0.45]:
         if t in [0, 0.05, 0.2, 0.45]:
@@ -153,62 +153,62 @@ if __name__ == '__main__':
         #elif t in [0.2, 0.25, 0.3]:
             obj_func = objective_DCP6_c1c2c3
             pop_obj = obj_func(pop_dec, t, M, V, popu_size)
-        # 鍚屾椂淇濆瓨姣忎釜涓綋鐨勭害鏉熻繚鍙嶏紙鍋囪绾︽潫鍊煎湪sorted_sample_cons涓渶鍚庝竴鍒楋級
+        # 同时保存每个个体的约束违反（假设约束值在sorted_sample_cons中最后一列）
         pop_cons = sorted_sample_cons[:popu_size, -1]
 
-        # ====== 淇濆瓨鍒濆绉嶇兢 ======
+        # ====== 保存初始种群 ======
         ini_pop_path = os.path.join(checkpoint_dir1, f't={t}.npy')
         np.save(ini_pop_path, np.hstack((pop_dec, pop_obj, pop_cons.reshape(-1, 1))))
 
-        # ====== DMOEA/D閮ㄥ垎 ======
-        # 1. 鐢熸垚鏉冮噸鍚戦噺骞舵瀯寤洪偦鍩熺粨鏋?
-        # 姝ゅ鐩爣缁存暟鎸塷bj_func璁＄畻缁撴灉鐨勫垪鏁扮‘瀹?
+        # ====== DMOEA/D部分 ======
+        # 1. 生成权重向量并构建邻域结构
+        # 此处目标维数按obj_func计算结果的列数确定
         pop_obj = np.array(pop_obj)
         num_obj = pop_obj.shape[1]
-        # 闅忔満鐢熸垚鏉冮噸鍚戦噺骞跺綊涓€鍖栵紙涔熷彲閲囩敤绯荤粺鍖栫敓鎴愭柟寮忥級
+        # 随机生成权重向量并归一化（也可采用系统化生成方式）
         weights = np.random.rand(popu_size, num_obj)
         weights = weights / np.sum(weights, axis=1, keepdims=True)
-        # 璁惧畾閭诲煙瑙勬āT锛堝父鍙?0锛?
+        # 设定邻域规模T（常取20）
         T_neighbor = 20
         neighbors = np.zeros((popu_size, T_neighbor), dtype=int)
         for i in range(popu_size):
             distances = np.linalg.norm(weights - weights[i], axis=1)
             neighbors[i] = np.argsort(distances)[:T_neighbor]
 
-        # 2. 鍒濆鍖栫悊鎯崇偣z锛堜紭鍏堥噰鐢ㄥ彲琛岃В鏇存柊锛?
+        # 2. 初始化理想点z（优先采用可行解更新）
         feasible_idx = np.where(pop_cons == 0)[0]
         if len(feasible_idx) > 0:
             z = np.min(pop_obj[feasible_idx, :], axis=0)
         else:
             z = np.min(pop_obj, axis=0)
 
-        # 3. 杩涘寲杩唬锛圖MOEA/D鐨勯偦鍩熸洿鏂版柟寮忥級
-        delta = 0.9  # 閭诲煙閫夋嫨姒傜巼
+        # 3. 进化迭代（DMOEA/D的邻域更新方式）
+        delta = 0.9  # 邻域选择概率
         for iteration in range(gen):
-            # 瀵规瘡涓瓙闂锛堝嵆绉嶇兢涓瘡涓釜浣擄級杩涜鏇存柊
+            # 对每个子问题（即种群中每个个体）进行更新
             for i in range(popu_size):
-                # 閫夋嫨閰嶅鐖朵唬锛氫互姒傜巼delta浠庨偦鍩熶腑閫夛紝鍚﹀垯浠庢暣涓缇や腑閫?
+                # 选择配对父代：以概率delta从邻域中选，否则从整个种群中选
                 if random.random() < delta:
                     mating_pool = neighbors[i]
                 else:
                     mating_pool = np.arange(popu_size)
-                # 闅忔満閫夋嫨涓や釜鐖朵唬锛堜笉閲嶅锛?
+                # 随机选择两个父代（不重复）
                 if len(mating_pool) >= 2:
                     idx1, idx2 = random.sample(list(mating_pool), 2)
                 else:
                     idx1, idx2 = random.sample(range(popu_size), 2)
-                idx1 = np.random.randint(0, len(pop_dec))  # 鍙栧€艰寖鍥村湪0鍒發en(pop_dec)-1
-                idx2 = np.random.randint(0, len(pop_dec))  # 鍙栧€艰寖鍥村湪0鍒發en(pop_dec)-1
+                idx1 = np.random.randint(0, len(pop_dec))  # 取值范围在0到len(pop_dec)-1
+                idx2 = np.random.randint(0, len(pop_dec))  # 取值范围在0到len(pop_dec)-1
                 parent1 = pop_dec[idx1]
                 parent2 = pop_dec[idx2]
-                # 浜ゅ弶鐢熸垚涓や釜瀛愪唬
+                # 交叉生成两个子代
                 child1, child2 = Crossover(parent1, parent2, V, min_val, max_val)
-                # 瀵逛袱涓瓙浠ｈ繘琛屽彉寮?
+                # 对两个子代进行变异
                 child1 = Mutate(np.array(child1), V, min_val, max_val)
                 child2 = Mutate(np.array(child2), V, min_val, max_val)
-                # 鍒嗗埆瀵逛袱涓瓙浠ｈ繘琛屽鐞?
+                # 分别对两个子代进行处理
                 for child in [child1, child2]:
-                    # 璁＄畻瀛愪唬绾︽潫杩濆弽鍙婄洰鏍囧€硷紙娉ㄦ剰鐩爣鍑芥暟涓庣害鏉熷嚱鏁扮殑閫夋嫨涓巘鐩稿叧锛?
+                    # 计算子代约束违反及目标值（注意目标函数与约束函数的选择与t相关）
                     child_arr = np.array(child).reshape(1, V)
                     #if t in [0, 1, 2, 6, 7, 8, 9, 16, 17, 18, 19, 20]:
                     #if t in [0, 0.05, 0.45]:
@@ -221,54 +221,54 @@ if __name__ == '__main__':
                     elif t in [10, 11, 13, 14, 15]:
                     #elif t in [0.2, 0.25, 0.3]:
                         child_cons = constraint_DCP6_c1c2c3(child_arr, V, min_val, max_val, 1, t)
-                    child_obj = obj_func(child_arr, t, M, V, 1)[0]  # 鍙栫涓€琛岀粨鏋?
+                    child_obj = obj_func(child_arr, t, M, V, 1)[0]  # 取第一行结果
                     child_violation = child_cons[0, -1]
-                    # 鏇存柊鐞嗘兂鐐癸紙浠呭鍙瑙ｆ洿鏂帮級
+                    # 更新理想点（仅对可行解更新）
                     if child_violation == 0:
                         z = np.minimum(z, child_obj)
-                    # 瀵瑰綋鍓嶅瓙闂i鐨勯偦鍩熷唴鐨勬瘡涓瓙闂杩涜鏇存柊
+                    # 对当前子问题i的邻域内的每个子问题进行更新
                     #for j in neighbors[i]:
                     for j in range(min(len(pop_cons), len(pop_dec))):
-                        # 璁＄畻褰撳墠涓綋j鐨勬爣閲忓寲鍑芥暟鍊?
+                        # 计算当前个体j的标量化函数值
                         if pop_cons[j] > 0:
                             f_scalar_current = 1e6
                         else:
                             f_scalar_current = np.max(weights[j] * np.abs(pop_obj[j] - z))
-                        # 璁＄畻瀛愪唬鐨勬爣閲忓寲鍑芥暟鍊?
+                        # 计算子代的标量化函数值
                         if child_violation > 0:
                             f_scalar_child = 1e6
                         else:
                             f_scalar_child = np.max(weights[j] * np.abs(child_obj - z))
-                        # 鑻ュ瓙浠ｅ湪鏍囬噺鍖栨剰涔変笅鏇翠紭锛屽垯鏇挎崲涓綋j
+                        # 若子代在标量化意义下更优，则替换个体j
                         if f_scalar_child < f_scalar_current:
                             pop_dec[j] = child_arr.flatten()
                             pop_obj[j] = child_obj
                             pop_cons[j] = child_violation
-            print("杩唬娆℃暟锛歿} 瀹屾垚".format(iteration + 1))
+            print("迭代次数：{} 完成".format(iteration + 1))
 
-        # ====== 鏈€缁堟彁鍙栭潪鏀厤瑙ｅ強浼樿壇瑙ｉ€夋嫨 ======
+        # ====== 最终提取非支配解及优良解选择 ======
         feasible_idx = np.where(pop_cons == 0)[0]
         if len(feasible_idx) > 0:
-            # 鏋勯€犲寘鍚喅绛栧彉閲忋€佺洰鏍囧€煎拰绾︽潫杩濆弽鐨勭煩闃?
+            # 构造包含决策变量、目标值和约束违反的矩阵
             final_pop = np.hstack(
                 (pop_dec[feasible_idx], pop_obj[feasible_idx], pop_cons[feasible_idx].reshape(-1, 1)))
-            # 闈炴敮閰嶆帓搴忥紙fast_non_dominated_sort瑕佹眰浼犲叆鍒楄〃锛屽洜姝ら兘杞崲涓哄垪琛級
+            # 非支配排序（fast_non_dominated_sort要求传入列表，因此都转换为列表）
             sorted_result = fast_non_dominated_sort(pop_dec[feasible_idx].tolist(), pop_obj[feasible_idx].tolist())
             non_solus = np.array(sorted_result)
-            # 閫夋嫨Rank涓?鐨勯潪鏀厤瑙ｏ紙鍋囪鍊掓暟绗簩鍒楀瓨鏀緍ank锛?
+            # 选择Rank为1的非支配解（假设倒数第二列存放rank）
             fea_non_solus = non_solus[non_solus[:, -2] == 1]
             if len(fea_non_solus) > 0:
-                # 鑻ラ潪鏀厤瑙ｆ暟閲忓お澶氾紝鍒欎粠涓寫閫変唬琛ㄦ€ц緝濂界殑鑻ュ共瑙?
-                desired_num = 35  # 鏈熸湜淇濈暀鐨勪紭绉€瑙ｆ暟閲忥紝鍙嚜琛岃皟鏁?
+                # 若非支配解数量太多，则从中挑选代表性较好的若干解
+                desired_num = 35  # 期望保留的优秀解数量，可自行调整
                 if fea_non_solus.shape[0] > desired_num:
-                    # 鎸夋嫢鎸よ窛绂伙紙鏈€鍚庝竴鍒楋級闄嶅簭鎺掑簭锛氭嫢鎸よ窛绂昏秺澶э紝璇存槑璇ヨВ鎵€鍦ㄥ尯鍩熻緝绋€鐤忥紝鏇村叿浠ｈ〃鎬?
+                    # 按拥挤距离（最后一列）降序排序：拥挤距离越大，说明该解所在区域较稀疏，更具代表性
                     sorted_rank1 = fea_non_solus[np.argsort(-fea_non_solus[:, -1])]
                     good_solutions = sorted_rank1[:desired_num, :]
                 else:
                     good_solutions = fea_non_solus
 
-                # 璁＄畻鎶樿》瑙ｉ€夋嫨锛堜互鍓峂-1涓洰鏍囦负渚濇嵁锛岃繖閲屼互F1鍜孎2涓轰緥锛?
-                two_obj = good_solutions[:, V:V + M - 1]  # 鍓?M-1 涓洰鏍囧€?
+                # 计算折衷解选择（以前M-1个目标为依据，这里以F1和F2为例）
+                two_obj = good_solutions[:, V:V + M - 1]  # 前 M-1 个目标值
                 min_cost = np.min(two_obj[:, 0])
                 max_cost = np.max(two_obj[:, 0])
                 min_co = np.min(two_obj[:, 1])
@@ -297,13 +297,13 @@ if __name__ == '__main__':
                 compromise_solution_obj = two_obj[max_index, :]
                 x_best = compromise_solution
 
-                # 淇濆瓨闈炴敮閰嶈В涓庢姌琛疯В
+                # 保存非支配解与折衷解
                 front_pop_path = os.path.join(checkpoint_dir2, f't={t}.npy')
                 np.save(front_pop_path, fea_non_solus)
                 compromise_indi_path = os.path.join(checkpoint_dir3, f't={t}.npy')
                 np.save(compromise_indi_path, fea_non_solus[max_index, :])
 
-                # 缁樺浘淇濆瓨
+                # 绘图保存
                 plt.scatter(two_obj[:, 0].tolist(), two_obj[:, 1].tolist(), marker='o', color='blue',
                             label='optimal solutions')
                 plt.scatter(compromise_solution_obj[0], compromise_solution_obj[1], marker='o', color='red',
@@ -315,5 +315,5 @@ if __name__ == '__main__':
                 filename = os.path.join(save_path, f't={t}.png')
                 plt.savefig(filename)
                 plt.clf()
-        print("t={}涓嬭繘鍖栧畬鎴愶紝鏈€缁堝彲琛岃В涓綋鏁帮細{}".format(t, len(two_obj)))
-        #print("t={}涓嬭繘鍖栧畬鎴愶紝鏈€缁堝彲琛岃В涓綋鏁帮細{}".format(t, np.count_nonzero(pop_cons == 0)))
+        print("t={}下进化完成，最终可行解个体数：{}".format(t, len(two_obj)))
+        #print("t={}下进化完成，最终可行解个体数：{}".format(t, np.count_nonzero(pop_cons == 0)))

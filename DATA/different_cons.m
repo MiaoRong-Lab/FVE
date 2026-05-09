@@ -269,10 +269,10 @@ end
  end
 end
 
-%   save('D:\FL\GAN\DATA\elec_blance.mat','elec')
-%  save('D:\FL\GAN\DATA\hot_blance.mat','hot')
-%   save('D:\FL\GAN\DATA\cool_blance.mat','cool')   
-%  save('D:\FL\GAN\DATA\storge_elec.mat','storge_elec')   
-%  save('D:\FL\GAN\DATA\storge_hot.mat','storge_hot')   
+% save('DATA/elec_blance.mat','elec')
+% save('DATA/hot_blance.mat','hot')
+% save('DATA/cool_blance.mat','cool')
+% save('DATA/storge_elec.mat','storge_elec')
+% save('DATA/storge_hot.mat','storge_hot')
     
     
